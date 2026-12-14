@@ -17,4 +17,6 @@ cd db-tests && npm ci && npm test
 cd app && npm test && npm run test:ui
 ```
 
+Versión web (datos inventados, instalable en el móvil): https://impablo13-gif.github.io/redsala/
+
 Estado y pendientes: [docs/02_Estado_de_la_entrega.md](docs/02_Estado_de_la_entrega.md).
