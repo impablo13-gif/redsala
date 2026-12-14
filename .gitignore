@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# copias de trabajo locales
+_respaldo*/
+# se regeneran: npm run modelo / prebuild
+app/public/modelos/
+app/public/ocr/
+.env*
+*.log

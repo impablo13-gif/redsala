@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedSala · tablero de marca</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171F'/%3E%3Cpolygon points='32,12 51,26 44,49 20,49 13,26' fill='none' stroke='%23F6F3EE' stroke-width='2.5'/%3E%3Cpolyline points='32,12 44,49 13,26 51,26 20,49 32,12' fill='none' stroke='%23F6F3EE' stroke-width='1.6'/%3E%3Cg fill='%23C8102E'%3E%3Ccircle cx='32' cy='12' r='5'/%3E%3Ccircle cx='51' cy='26' r='5'/%3E%3Ccircle cx='44' cy='49' r='5'/%3E%3Ccircle cx='20' cy='49' r='5'/%3E%3Ccircle cx='13' cy='26' r='5'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{--tinta:#14171F;--grafito:#262B38;--marfil:#F6F3EE;--arena:#E7DDCB;--coral:#FFC400;--ciruela:#5B2A86;--ok:#2E9E6B;--aviso:#D99A00;--error:#C7352B;--info:#2F6FDE;
+ --bg:var(--marfil);--surface:#fff;--ink:var(--tinta);--muted:#5d6472;--line:var(--arena)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1218;--surface:#181c26;--ink:#f1ede6;--muted:#a3a9b5;--line:#2a3040}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI Variable","SF Pro Text",sans-serif}
+header{background:var(--tinta);color:var(--marfil);padding:28px 24px}
+header .in,main{max-width:1040px;margin:0 auto}
+.marca{display:flex;align-items:center;gap:14px}.marca svg{width:56px;height:56px}
+.marca b{font-size:34px;letter-spacing:-.02em}.marca small{display:block;color:#aab0bd;font-size:13px;letter-spacing:.04em}
+main{padding:24px}h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:30px 0 10px}
+.paleta{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.mues{border-radius:14px;padding:14px;min-height:92px;display:flex;flex-direction:column;justify-content:flex-end;font-size:12.5px;border:1px solid var(--line)}
+.mues b{font-size:14px}
+.tarjeta{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(20,23,31,.06),0 8px 24px rgba(20,23,31,.05)}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 14px;cursor:pointer;transition:transform .12s,box-shadow .12s}
+button:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(20,23,31,.12)}
+button.p{background:#C8102E;border-color:#C8102E;color:#fff;font-weight:600}
+button.s{background:var(--ciruela);border-color:var(--ciruela);color:#fff}
+.chip{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:600}
+.c-ok{background:#d7f0e4;color:#14633f}.c-av{background:#fbe9bd;color:#6b4a00}.c-er{background:#f7d4d0;color:#8a1f17}.c-in{background:#d9e5fb;color:#1b4aa6}.c-ci{background:#e7dcf3;color:#43206a}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}td{padding:9px 10px;border-bottom:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.nav{background:var(--tinta);border-radius:14px;padding:12px;display:grid;gap:4px;color:#d9d6d0;font-size:14px}
+.nav a{padding:8px 10px;border-radius:9px}.nav a.on{background:var(--ciruela);color:#fff}
+@media (max-width:560px){main{padding:16px}header{padding:20px 16px}}
+</style>
+</head>
+<body>
+<header><div class="in marca">
+ <svg viewBox="0 0 64 64" role="img" aria-label="Marca provisional de RedSala"><g stroke="#F6F3EE" stroke-width="2" fill="none" stroke-linejoin="round"><polygon points="32,12 51,26 44,49 20,49 13,26" opacity=".55"/><polyline points="32,12 44,49 13,26 51,26 20,49 32,12" stroke-width="1.6" opacity=".9"/></g><g fill="#FFC400"><circle cx="32" cy="12" r="5"/><circle cx="51" cy="26" r="5"/><circle cx="44" cy="49" r="5"/><circle cx="20" cy="49" r="5"/><circle cx="13" cy="26" r="5"/></g></svg>
+ <div><b>RedSala</b><small>Plataforma nacional de fútbol sala · identidad provisional v0.1</small></div></div></header>
+<main>
+ <h2>Paleta</h2>
+ <div class="paleta">
+  <div class="mues" style="background:#14171F;color:#F6F3EE"><b>Tinta</b>#14171F</div>
+  <div class="mues" style="background:#262B38;color:#F6F3EE"><b>Grafito</b>#262B38</div>
+  <div class="mues" style="background:#F6F3EE"><b>Marfil</b>#F6F3EE</div>
+  <div class="mues" style="background:#E7DDCB"><b>Arena</b>#E7DDCB</div>
+  <div class="mues" style="background:#FFC400;color:#14171F"><b>Amarillo</b>#FFC400 · acento</div><div class="mues" style="background:#C8102E;color:#fff"><b>Rojo</b>#C8102E · principal</div>
+  <div class="mues" style="background:#5B2A86;color:#fff"><b>Ciruela</b>#5B2A86 · secundario</div>
+ </div>
+ <h2>Estados</h2>
+ <div class="fila"><span class="chip c-ok">Correcto</span><span class="chip c-av">Atención</span><span class="chip c-er">Error</span><span class="chip c-in">Información</span><span class="chip c-ci">En seguimiento</span></div>
+ <h2>Componentes</h2>
+ <div class="grid2">
+  <div class="tarjeta"><b>Tarjeta</b><p style="color:var(--muted);margin:6px 0 12px">Radio 14 px, borde arena y sombra suave. Jerarquía por peso y color, no por marcos.</p><div class="fila"><button class="p">Acción principal</button><button class="s">Secundaria</button><button>Neutra</button></div></div>
+  <div class="nav" aria-label="Ejemplo de navegación"><a class="on">◉ Base nacional</a><a>◌ Selecciones</a><a>◌ Metodología</a><a>◌ Centro de documentos</a><a>◌ Competiciones</a></div>
+ </div>
+ <div class="tarjeta" style="margin-top:14px"><table><thead><tr><th>Jugador</th><th>Categoría</th><th>Estado</th></tr></thead><tbody>
+  <tr><td><b>Jugador Demo 01</b></td><td>U-17</td><td><span class="chip c-ci">En observación</span></td></tr>
+  <tr><td><b>Jugador Demo 02</b></td><td>U-18</td><td><span class="chip c-ok">Convocado</span></td></tr></tbody></table></div>
+ <p style="color:var(--muted);font-size:13px;margin-top:22px">Identidad provisional. Datos de demostración inventados. Nombre sin comprobar como marca ni dominio.</p>
+</main>
+</body>
+</html>
