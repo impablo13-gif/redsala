@@ -32,7 +32,7 @@ export function BuscadorGlobal({ uid, ir }) {
 }
 
 // Registro rápido de una observación: elegir jugador, fecha, contexto y nota. Pensado para hacerlo en el momento, desde el móvil.
-export function ObservacionRapida({ uid, sel, cerrar }) {
+export function ObservacionRapida({ uid, sel, cerrar, embebida = false }) {
   const [plantilla, setPlantilla] = useState([])
   useEffect(() => { plantillaSel(uid, sel).then(setPlantilla).catch(() => {}) }, [uid, sel])
   const [q, setQ] = useState('')
@@ -54,10 +54,9 @@ export function ObservacionRapida({ uid, sel, cerrar }) {
       setAviso(/datos de salud/.test(m) ? 'El texto parece contener datos de salud: RedSala no los almacena. Reformúlalo sin ellos.' : /row-level security|permission denied/.test(m) ? 'Tu rol no permite observar a este jugador.' : m)
     }
   }
-  return (
-    <div className="modal" onClick={cerrar}>
-      <form className="tarjeta form" onClick={(e) => e.stopPropagation()} onSubmit={guardar} role="dialog" aria-label="Nueva observación rápida">
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Nueva observación</h2><button type="button" onClick={cerrar} aria-label="Cerrar">✕</button></div>
+  const formulario = (
+      <form className={embebida ? 'form' : 'tarjeta form'} onClick={(e) => e.stopPropagation()} onSubmit={guardar} role={embebida ? undefined : 'dialog'} aria-label="Nueva observación rápida">
+        {!embebida && <div style={{ display: 'flex', justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Nueva observación</h2><button type="button" onClick={cerrar} aria-label="Cerrar">✕</button></div>}
         {aviso && <div className="aviso" role="alert">{aviso}</div>}
         {ok && <div className="aviso" role="status" style={{ borderLeftColor: 'var(--ok)' }}>{ok}</div>}
         {!jug ? (
@@ -75,6 +74,6 @@ export function ObservacionRapida({ uid, sel, cerrar }) {
             <label>Nota<textarea rows={4} maxLength={800} value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} /></label>
             <div className="herr"><button className="p" type="submit">Guardar observación</button></div>
           </>)}
-      </form>
-    </div>)
+      </form>)
+  return embebida ? formulario : <div className="modal" onClick={cerrar}>{formulario}</div>
 }

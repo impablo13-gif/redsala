@@ -2,7 +2,7 @@
 // espacio personal (inicio y favoritos) y catálogo de lo que se puede hacer según el rol. Sin IA: las sugerencias son reglas sobre datos que el usuario ya ve.
 import { useCallback, useEffect, useState } from 'react'
 import { parametrosProcesos, guardarParametrosProcesos, configOrganizacion, guardarConfigOrganizacion, preferencias, guardarPreferencias, sugerencias, descartarSugerencia, posponerSugerencia, restaurarSugerencia } from './db.js'
-import { RUTAS, NAV } from './rutas.jsx'
+import { RUTAS, NAV, PIE } from './rutas.jsx'
 import { contrasteBlanco, esHex, DEFECTO, TIPOGRAFIAS } from './tema.js'
 import { CamposAdmin } from './Campos.jsx'
 import { msg } from './Staff.jsx'
@@ -27,7 +27,7 @@ export function Organizacion({ uid, usuario, alCambiar }) {
     e.preventDefault()
     try { await guardarConfigOrganizacion(uid, c); setAviso(''); setOk('Guardado. Se aplica a todos los usuarios.'); alCambiar?.() } catch (er) { setAviso(mensaje(er)) }
   }
-  const secciones = NAV.flatMap(([g, ids]) => ids.filter((id) => RUTAS[id] && !RUTAS[id].externa).map((id) => [g, id]))
+  const secciones = [...NAV.flatMap(([g, es]) => es.flatMap(([, , ids]) => ids.filter((id) => !RUTAS[id].externa).map((id) => [g, id]))), ['Gestión', PIE]]
   return (
     <>
       <h1>Organización</h1>

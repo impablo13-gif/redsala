@@ -1,4 +1,5 @@
 import Decision from './Decision.jsx'
+import CalendarioSeleccion from './CalendarioSeleccion.jsx'
 import { MotivosConvocatoria } from './Defensa.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -28,7 +29,7 @@ function mensaje(e) {
 }
 const TABS = [['panel', 'Panel'], ['conv', 'Convocatorias'], ['cal', 'Calendario'], ['equipo', 'Cuerpo técnico'], ['jug', 'Jugadores']]
 
-export default function Selecciones({ uid, usuario, sel, tab: tabInicial = 'panel', titulo, subtitulo }) {
+export default function Selecciones({ uid, usuario, sel, ir, tab: tabInicial = 'panel', titulo, subtitulo }) {
   const [tab, setTab] = useState(tabInicial)
   const [d, setD] = useState(null)
   const [aviso, setAviso] = useState('')
@@ -55,7 +56,7 @@ export default function Selecciones({ uid, usuario, sel, tab: tabInicial = 'pane
               <div className="tarjeta"><h2>Últimas convocatorias</h2>{d.convocatorias.length ? <ul className="lista">{d.convocatorias.slice(0, 3).map((c) => <li key={c.id}><a style={{ cursor: 'pointer', textDecoration: 'underline' }} onClick={() => { setTab('conv'); setAbierta(c.id) }}>{c.titulo}</a><div className="muted">{TCO[c.tipo]} · {c.estado} · {c.activos} jugadores</div></li>)}</ul> : <p className="muted">Sin convocatorias.</p>}</div>
             </div>)}
           {tab === 'conv' && <Convocatorias uid={uid} sel={sel} d={d} abierta={abierta} setAbierta={setAbierta} ejecuta={ejecuta} setAviso={setAviso} />}
-          {tab === 'cal' && <Calendario uid={uid} sel={sel} d={d} ejecuta={ejecuta} />}
+          {tab === 'cal' && <CalendarioSeleccion uid={uid} sel={sel} d={d} ejecuta={ejecuta} ir={ir} />}
           {tab === 'equipo' && (
             <div className="marco"><table><thead><tr><th>Profesional</th><th>Función</th><th>Permisos</th></tr></thead><tbody>
               {d.equipo.map((m) => <tr key={m.usuario_id} style={{ cursor: 'default' }}><td><b>{m.nombre}</b></td><td>{ROL[m.rol_tecnico] || m.rol_tecnico}</td><td className="muted" style={{ whiteSpace: 'normal' }}>{(m.permisos || []).length ? m.permisos.join(', ') : 'por defecto de su función'}</td></tr>)}
@@ -66,22 +67,6 @@ export default function Selecciones({ uid, usuario, sel, tab: tabInicial = 'pane
     </>)
 }
 
-function Calendario({ uid, sel, d, ejecuta }) {
-  const [e, setE] = useState({ tipo: 'concentracion', titulo: '', inicio: '', fin: '', lugar: '' })
-  return (
-    <>
-      <form className="tarjeta form" onSubmit={(ev) => { ev.preventDefault(); ejecuta(async () => { await crearEvento(uid, { ...e, seleccion: sel }); setE({ ...e, titulo: '', lugar: '' }) }) }}>
-        <h2>Nuevo evento</h2>
-        <div className="dos"><label>Tipo<select value={e.tipo} onChange={(x) => setE({ ...e, tipo: x.target.value })}>{TIPOS_EVENTO.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label><label>Título<input required minLength={3} value={e.titulo} onChange={(x) => setE({ ...e, titulo: x.target.value })} /></label></div>
-        <div className="dos"><label>Inicio<input type="datetime-local" required value={e.inicio} onChange={(x) => setE({ ...e, inicio: x.target.value })} /></label><label>Fin<input type="datetime-local" value={e.fin} onChange={(x) => setE({ ...e, fin: x.target.value })} /></label></div>
-        <label>Lugar<input value={e.lugar} onChange={(x) => setE({ ...e, lugar: x.target.value })} /></label>
-        <button className="p" type="submit">Añadir al calendario</button>
-      </form>
-      <div className="marco" style={{ marginTop: 12 }}><table><thead><tr><th>Inicio</th><th>Evento</th><th>Tipo</th><th>Lugar</th></tr></thead><tbody>
-        {d.eventos.map((v) => <tr key={v.id} style={{ cursor: 'default' }}><td>{fh(v.inicio)}</td><td><b>{v.titulo}</b>{!v.seleccion_id && <span className="chip"> federativo</span>}</td><td>{TEV[v.tipo]}</td><td>{v.lugar || '—'}</td></tr>)}
-        {!d.eventos.length && <tr style={{ cursor: 'default' }}><td colSpan="4" className="muted">Sin eventos.</td></tr>}</tbody></table></div>
-    </>)
-}
 
 function Convocatorias({ uid, sel, d, abierta, setAbierta, ejecuta, setAviso }) {
   const [n, setN] = useState({ titulo: '', tipo: 'preseleccion', evento_id: '', notas: '' })

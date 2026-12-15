@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { USUARIOS, SELECCIONES, registrarUso, configOrganizacion, preferencias, guardarPreferencias, sugerencias } from './db.js'
 import { aplicarTema, DEFECTO } from './tema.js'
-import { NAV, RUTAS } from './rutas.jsx'
-import { BuscadorGlobal, ObservacionRapida } from './Busqueda.jsx'
+import { NAV, PIE, RUTAS } from './rutas.jsx'
+import { BuscadorGlobal } from './Busqueda.jsx'
+import ApunteRapido from './ApunteRapido.jsx'
 
 const COLOR = { u15: '#8b5cf6', u17: '#0ea5a4', u18: '#f2542d', u19: '#d99a00', u21: '#2f6fde', u23: '#5b2a86' }
-const rutaDeHash = () => { const h = window.location.hash.replace(/^#\/?/, ''); return RUTAS[h] ? h : 'hoy' }
+const rutaDeHash = () => { const h = window.location.hash.replace(/^#\/?/, ''); return RUTAS[h]?.comp ? h : 'hoy' }
 
 export default function App() {
   const [uid, setUid] = useState(USUARIOS[3].id)
@@ -41,45 +42,56 @@ export default function App() {
   const esFav = prefs.favoritos.includes(ruta)
   const alternarFav = async () => { const favoritos = esFav ? prefs.favoritos.filter((f) => f !== ruta) : [...prefs.favoritos, ruta].slice(0, 8); await guardarPreferencias(uid, { ...prefs, favoritos }); setVersion((v) => v + 1) }
   const Pantalla = def.comp
-  const grupos = useMemo(() => NAV.map(([g, ids]) => [g, ids.filter((id) => (RUTAS[id].ambito !== 'nacional' || nacional) && !cfg.modulos_ocultos.includes(id))]).filter(([, ids]) => ids.length), [nacional, cfg])
+  const visible = (id) => !!RUTAS[id] && (RUTAS[id].ambito !== 'nacional' || nacional) && !cfg.modulos_ocultos.includes(id)
+  // Entradas con al menos una sección visible; la entrada abre la primera visible que no sea un enlace externo.
+  const grupos = useMemo(() => NAV.map(([g, es]) => [g, es.map(([etiqueta, Icono, ids]) => ({ etiqueta: cfg.titulos?.[ids[0]] || etiqueta, Icono, todas: ids, ids: ids.filter(visible) })).filter((e) => e.ids.some((id) => !RUTAS[id].externa))]).filter(([, es]) => es.length), [nacional, cfg])
+  const grupoActivo = NAV.find(([, es]) => es.some(([, , ids]) => ids.includes(ruta)))
+  const entrada = grupos.flatMap(([, es]) => es).find((e) => e.todas.includes(ruta))
+  const favoritos = prefs.favoritos.filter(visible)
+  const enlace = (id, contenido, extra) => RUTAS[id].externa
+    ? <a key={id} href={RUTAS[id].externa} target="_blank" rel="noopener noreferrer" title="Se abre en otra pestaña">{contenido} ↗</a>
+    : <a key={id} href={'#/' + id} className={ruta === id ? 'on' : ''} aria-current={ruta === id ? 'page' : undefined} {...extra}>{contenido}</a>
 
   return (
     <div className={'app' + (menu ? ' abierto' : '')}>
       <a className="saltar" href="#contenido" onClick={(e) => { e.preventDefault(); document.getElementById('contenido')?.focus() }}>Saltar al contenido</a>
-      <header className="cabecera">
-        <button className="hamb" onClick={() => setMenu(!menu)} aria-label="Menú">☰</button>
+      <header className="barra-movil">
+        <button className="hamb" onClick={() => setMenu(!menu)} aria-label="Menú" aria-expanded={menu}>☰</button>
+        <span className="nombre">{cfg.nombre}</span>
+        <button className="sel-corta" onClick={() => setMenu(true)} title="Cambiar de selección"><span className="punto" style={{ background: COLOR[sel] }} />{sel.toUpperCase()}</button>
+      </header>
+      <aside className="lateral" aria-label="Navegación principal">
         <a className="marca" href="#/hoy" aria-label={cfg.nombre + ', ir al inicio'}>
           {cfg.logo ? <img className="logo-org" src={cfg.logo} alt="" /> : <svg viewBox="0 0 64 64" role="img" aria-label="RedSala"><circle cx="32" cy="32" r="17" fill="none" stroke="#F6F3EE" strokeWidth="3" /><g fill="#FFC400"><circle cx="32" cy="12" r="5" /><circle cx="51" cy="26" r="5" /><circle cx="44" cy="49" r="5" /><circle cx="20" cy="49" r="5" /><circle cx="13" cy="26" r="5" /></g></svg>}
           <div title={cfg.lema || ''}>{cfg.nombre}<small>Prototipo · datos sintéticos</small></div>
         </a>
         <label className="sel-activa"><span className="punto" style={{ background: COLOR[sel] }} />Selección activa
           <select value={sel} onChange={(e) => setSel(e.target.value)} aria-label="Selección activa">{SELECCIONES.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
-        <span style={{ flex: 1 }} />
-        {nSug > 0 && <a className="obs-rapida" href="#/posib" aria-label={`Sugerencias pendientes: ${nSug}`} title="Sugerencias pendientes (solo dentro de la aplicación)">🔔 {nSug}</a>}
         <BuscadorGlobal uid={uid} ir={ir} />
-        <button className="obs-rapida" onClick={() => setObsRapida(true)} title="Registrar una observación al momento">＋ Observación</button>
-        <button className="obs-rapida" aria-pressed={pabellon} onClick={() => setPabellon(!pabellon)} title="Letra y botones grandes, para usar con prisa o de pie en el pabellón">▣ Pabellón{pabellon ? ' (activo)' : ''}</button>
-        <label>Ver como <select value={uid} onChange={(e) => cambiarUsuario(e.target.value)} aria-label="Usuario de prueba">{USUARIOS.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}</select></label>
-        <span className="tag">{usuario.rol}</span>
-        <span className={'red ' + (enLinea ? 'on' : 'off')} role="status">{enLinea ? '● En línea' : '○ Sin conexión · tus datos están en este dispositivo'}</span>
-      </header>
-      <aside className="lateral" aria-label="Navegación principal">
-        {prefs.favoritos.filter((id) => RUTAS[id] && !cfg.modulos_ocultos.includes(id) && (RUTAS[id].ambito !== 'nacional' || nacional)).length > 0 && (
-          <div><div className="grp">Favoritos</div>{prefs.favoritos.filter((id) => RUTAS[id] && !cfg.modulos_ocultos.includes(id) && (RUTAS[id].ambito !== 'nacional' || nacional)).map((id) => <a key={'f' + id} href={'#/' + id} className={ruta === id ? 'on' : ''}><span className="ico">★</span>{titulo(id)}</a>)}</div>)}
-        {grupos.map(([g, ids]) => (
-          <details key={g} open={g === 'Hoy' || ids.includes(ruta)}>
-            <summary className="grp">{g}</summary>
-            {ids.map((id) => { const r = RUTAS[id]; return r.externa
-              ? <a key={id} href={r.externa} target="_blank" rel="noopener noreferrer" title="Se abre en otra pestaña"><span className="ico">{r.icono}</span>{titulo(id)} ↗</a>
-              : <a key={id} href={'#/' + id} className={ruta === id ? 'on' : ''}><span className="ico">{r.icono}</span>{titulo(id)}</a> })}
-          </details>))}
-        <div className="pie-lateral">Identidad provisional. Datos inventados; nada es información oficial.</div>
+        <div className="menu">
+          {favoritos.length > 0 && <div><div className="grp">Favoritos</div>{favoritos.map((id) => enlace(id, <><span className="ico">★</span>{titulo(id)}</>))}</div>}
+          {grupos.map(([g, es]) => (
+            <div key={g}>
+              <div className="grp">{g}</div>
+              {es.map(({ etiqueta, Icono, ids, todas }) => <a key={todas[0]} href={'#/' + ids.find((id) => !RUTAS[id].externa)} className={todas.includes(ruta) ? 'on' : ''}><Icono className="ico" size={17} aria-hidden="true" />{etiqueta}</a>)}
+            </div>))}
+        </div>
+        <div className="pie-lateral">
+          <label>Ver como <select value={uid} onChange={(e) => cambiarUsuario(e.target.value)} aria-label="Usuario de prueba">{USUARIOS.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}</select></label>
+          <div className="pie-botones">
+            <button className="obs-rapida" onClick={() => setObsRapida(true)} title="Apuntar al momento una observación, una tarea o una nota de voz">＋ Apuntar</button>
+            <button aria-pressed={pabellon} onClick={() => setPabellon(!pabellon)} title="Letra y botones grandes, para usar con prisa o de pie en el pabellón">▣ Pabellón{pabellon ? ' (activo)' : ''}</button>
+            {nSug > 0 && <a href="#/posib" aria-label={`Sugerencias pendientes: ${nSug}`} title="Sugerencias pendientes (solo dentro de la aplicación)">🔔 {nSug}</a>}
+          </div>
+          <div className="pie-estado">{enlace(PIE, titulo(PIE))}<span className="tag">{usuario.rol}</span><span className={'red ' + (enLinea ? 'on' : 'off')} role="status">{enLinea ? '● En línea' : '○ Sin conexión · tus datos están en este dispositivo'}</span></div>
+        </div>
       </aside>
       <div className="velo" onClick={() => setMenu(false)} />
       <div className="columna">
         <main className="pagina" id="contenido" tabIndex={-1}>
-          <nav className="migas" aria-label="Migas de pan"><span>{NAV.find(([, ids]) => ids.includes(ruta))?.[0] || 'RedSala'}</span><span aria-hidden="true"> › </span><span aria-current="page">{titulo(ruta)}</span>{!def.externa && <button className="obs-rapida" style={{ marginLeft: 12 }} aria-pressed={esFav} onClick={alternarFav} title="Añadir o quitar de favoritos (máximo 8)">{esFav ? '★ Favorito' : '☆ Favorito'}</button>}</nav>
-          <div className="aviso rojo"><b>Entorno local de pruebas.</b> Todos los datos son <b>inventados</b>. La base de datos (mismo esquema y permisos que <code>sql/</code>) vive solo en este navegador; no hay servidor ni inicio de sesión real: los permisos que ves los comprueba la base de datos, no la pantalla. No introduzcas datos de personas reales.</div>
+          {entrada && entrada.ids.length > 1 && <nav className="secciones" aria-label={'Secciones de ' + entrada.etiqueta}>{entrada.ids.map((id) => enlace(id, titulo(id)))}</nav>}
+          <nav className="migas" aria-label="Migas de pan"><span>{grupoActivo?.[0] || 'RedSala'}</span><span aria-hidden="true"> › </span><span aria-current="page">{titulo(ruta)}</span>{!def.externa && <button className="obs-rapida" style={{ marginLeft: 12 }} aria-pressed={esFav} onClick={alternarFav} title="Añadir o quitar de favoritos (máximo 8)">{esFav ? '★ Favorito' : '☆ Favorito'}</button>}</nav>
+          <div className="aviso rojo" title="La base de datos (mismo esquema y permisos que sql/) vive solo en este navegador; los permisos los comprueba la base de datos, no la pantalla."><b>Entorno de pruebas:</b> datos <b>inventados</b>, solo en este navegador; nada es información oficial. No introduzcas datos de personas reales.</div>
           {oculta && !['perfil', 'posib', 'organiza', 'hoy', 'resumen'].includes(ruta)
             ? <div className="aviso">Esta sección está oculta por la configuración de la organización. Los datos no se han borrado.</div>
             : <Pantalla key={ruta + sel + uid} uid={uid} usuario={usuario} sel={sel} setSel={setSel} ir={ir} ocultas={cfg.modulos_ocultos} titulo={titulo} alCambiar={() => setVersion((v) => v + 1)} alCambiarPrefs={() => setVersion((v) => v + 1)} />}
@@ -92,6 +104,6 @@ export default function App() {
               <span className="ico" aria-hidden="true">{RUTAS[id].icono}</span><span>{{ panel: 'Panel', hoy: 'Hoy', micro: 'Semana', entreno: 'Entreno', salud: 'Salud', inf: 'Informes', resumen: 'Inicio', cumpl: 'Cumplim.' }[id] || titulo(id)}</span></a>))}
         <button onClick={() => setMenu(!menu)} aria-label="Más secciones" aria-expanded={menu}><span className="ico" aria-hidden="true">☰</span><span>Más</span></button>
       </nav>
-      {obsRapida && <ObservacionRapida uid={uid} sel={sel} cerrar={() => setObsRapida(false)} />}
+      {obsRapida && <ApunteRapido uid={uid} sel={sel} cerrar={() => setObsRapida(false)} />}
     </div>)
 }

@@ -7,7 +7,7 @@ import { plantillaSel } from './Campo.jsx'
 import { hoy } from './campo.js'
 import { msg } from './Staff.jsx'
 
-export function NotasAudio({ uid, sel }) {
+export function NotasAudio({ uid, sel, compacto = false }) {
   const [plantilla, setPlantilla] = useState([]), [texto, setTexto] = useState(''), [idioma, setIdioma] = useState('spanish'), [contexto, setContexto] = useState('Nota de voz')
   const [props, setProps] = useState(null), [estado, setEstado] = useState(''), [aviso, setAviso] = useState(''), [grabando, setGrabando] = useState(false)
   const grab = useRef(null)
@@ -29,7 +29,7 @@ export function NotasAudio({ uid, sel }) {
       grab.current = r; r.start(); setGrabando(true)
     } catch { setAviso('No se pudo usar el micrófono. Sube un audio o escribe el texto.') }
   }
-  const revisar = () => setProps(proponer(texto, plantilla).map((p) => ({ ...p, destino: p.tipo === 'tarea' ? 'acuerdo' : 'observacion', marcada: false })))
+  const revisar = () => setProps(proponer(texto, plantilla).map((p) => { const destino = p.tipo === 'tarea' ? 'acuerdo' : 'observacion'; return { ...p, destino, marcada: compacto && (destino === 'acuerdo' || !!p.jugador) } }))
   const cambia = (i, c) => setProps(props.map((p, n) => (n === i ? { ...p, ...c } : p)))
   const listas = (props || []).filter((p) => p.marcada && p.texto.trim().length >= 3 && (p.destino === 'acuerdo' || p.jugador))
   const guardar = async () => {
@@ -47,8 +47,8 @@ export function NotasAudio({ uid, sel }) {
 
   return (
     <>
-      <h1>Notas de voz</h1>
-      <p className="sub">Graba, sube un audio o escribe. La transcripción se hace <b>en este dispositivo</b>, el audio no se guarda ni sale de él. Puede fallar palabras: revisa antes de guardar.</p>
+      {!compacto && <><h1>Notas de voz</h1>
+      <p className="sub">Graba, sube un audio o escribe. La transcripción se hace <b>en este dispositivo</b>, el audio no se guarda ni sale de él. Puede fallar palabras: revisa antes de guardar.</p></>}
       {aviso && <div className="aviso" role="alert">{aviso}</div>}{estado && <div className="aviso" role="status">{estado}</div>}
       <div className="herr">
         <button className={grabando ? 'on' : 'p'} onClick={grabar}>{grabando ? '■ Parar' : '● Grabar'}</button>

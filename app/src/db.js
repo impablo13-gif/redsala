@@ -355,6 +355,14 @@ export const panelSeleccion = (uid, sel) => como(uid, async (tx) => ({
 }))
 export const crearEvento = (uid, e) => como(uid, async (tx) => (await tx.query('insert into evento (seleccion_id, tipo, titulo, inicio, fin, lugar) values ($1,$2,$3,$4,$5,$6) returning id',
   [e.seleccion, e.tipo, e.titulo, e.inicio, e.fin || null, e.lugar || null])).rows[0].id)
+export const actualizarEvento = (uid, id, e) => como(uid, async (tx) => {
+  const r = await tx.query('update evento set tipo = $2, titulo = $3, inicio = $4, fin = $5, lugar = $6 where id = $1', [id, e.tipo, e.titulo, e.inicio, e.fin || null, e.lugar || null])
+  if (!r.affectedRows) throw new Error('permission denied: row-level security')
+})
+export const eliminarEvento = (uid, id) => como(uid, async (tx) => {
+  const r = await tx.query('delete from evento where id = $1', [id])
+  if (!r.affectedRows) throw new Error('permission denied: row-level security')
+})
 export const detalleConvocatoria = (uid, id) => como(uid, async (tx) => ({
   convocados: (await tx.query(`select cd.jugador_id, cd.estado, j.nombre, j.apellidos, j.demarcacion_principal, n.nota
       from convocado cd left join listar_jugadores() j on j.id = cd.jugador_id left join convocado_nota n on n.convocatoria_id = cd.convocatoria_id and n.jugador_id = cd.jugador_id
@@ -513,10 +521,10 @@ export const panelHoy = (uid, sel) => como(uid, async (tx) => ({
   sesiones: (await tx.query("select count(*)::int as n from sesion where seleccion_id = $1", [sel])).rows[0].n,
 }))
 export const calendarioGeneral = (uid) => como(uid, async (tx) => (await tx.query(`
-  select 'evento' as origen, e.id::text as id, e.seleccion_id as sel, e.tipo, e.titulo, e.inicio::date::text as dia, e.inicio::text as inicio, e.fin::date::text as fin from evento e
-  union all select 'concentración', c.id::text, c.seleccion_id, 'concentracion', c.titulo, c.inicio::text, c.inicio::text, c.fin::text from concentracion c where c.estado <> 'cancelada'
-  union all select 'campeonato', c.id::text, c.seleccion_id, 'campeonato', c.nombre, c.inicio::text, c.inicio::text, c.fin::text from campeonato c where c.inicio is not null
-  union all select 'partido', p.id::text, p.seleccion_id, 'partido', 'Partido vs ' || coalesce(r.nombre, 'rival por confirmar'), p.fecha::text, p.fecha::text, p.fecha::text from partido p left join rival r on r.id = p.rival_id
+  select 'evento' as origen, e.id::text as id, e.seleccion_id as sel, e.tipo, e.titulo, e.inicio::date::text as dia, e.inicio::text as inicio, e.fin::date::text as fin, e.lugar, e.fin::text as fin_ts from evento e
+  union all select 'concentración', c.id::text, c.seleccion_id, 'concentracion', c.titulo, c.inicio::text, c.inicio::text, c.fin::text, null, null from concentracion c where c.estado <> 'cancelada'
+  union all select 'campeonato', c.id::text, c.seleccion_id, 'campeonato', c.nombre, c.inicio::text, c.inicio::text, c.fin::text, null, null from campeonato c where c.inicio is not null
+  union all select 'partido', p.id::text, p.seleccion_id, 'partido', 'Partido vs ' || coalesce(r.nombre, 'rival por confirmar'), p.fecha::text, p.fecha::text, p.fecha::text, null, null from partido p left join rival r on r.id = p.rival_id
   order by 6`)).rows)
 export const permisosUsuario = (uid) => como(uid, async (tx) => ({
   miembro: (await tx.query('select m.seleccion_id, m.rol_tecnico, m.permisos from miembro m where m.usuario_id = auth.uid()')).rows,

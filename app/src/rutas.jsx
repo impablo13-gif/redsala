@@ -1,5 +1,6 @@
 // Registro de secciones: define la barra lateral (grupos y orden), los iconos y el componente de cada ruta.
 // ambito: 'nacional' = solo se muestra a administración y coordinación (la base de datos lo hace cumplir igualmente).
+import { Sun, CalendarDays, Users, UserSearch, ClipboardCheck, HeartPulse, Trophy, BarChart3, ShieldHalf, Video, FileBarChart, NotebookPen, Presentation, Compass, Flag, FolderOpen, Network } from 'lucide-react'
 import BaseNacional from './BaseNacional.jsx'
 import Selecciones from './Selecciones.jsx'
 import Concentraciones from './Concentraciones.jsx'
@@ -97,13 +98,35 @@ export const RUTAS = {
   perfil: { titulo: 'Perfil y permisos', icono: '⚿', comp: Perfil },
 }
 
-// Seis zonas para el cuerpo técnico; «Coordinación» solo tiene secciones nacionales y desaparece para el resto.
+// Menú corto: grupo → entradas [etiqueta, icono, secciones]. La primera sección de cada entrada es la propia entrada;
+// las demás salen como pestañas. Cada ruta está en una sola entrada (perfil va al pie del lateral).
+export const PIE = 'perfil'
 export const NAV = [
-  ['Hoy', ['hoy', 'entreno', 'voz', 'panel', 'semana', 'cal', 'desde', 'posib']],
-  ['Jugadores', ['jug', 'altas', 'ciegas', 'base', 'salud', 'puestos', 'red', 'agenda', 'dash']],
-  ['Convocatorias', ['conv', 'conc', 'decisiones']],
-  ['Entrenar', ['ses', 'micro', 'bib', 'creador', 'pizarras', 'recom', 'meto', 'mdj', 'abp', 'ventanas', 'expet']],
-  ['Competir', ['camp', 'calgen', 'torneo', 'part', 'traslado', 'tomaimp', 'quint', 'riv', 'plan', 'inf', 'clips', 'video', 'toma']],
-  ['Gestión', ['equipo', 'acuerdos', 'traspaso', 'forma', 'docs', 'fuentes', 'importar', 'perfil']],
-  ['Coordinación', ['resumen', 'cumpl', 'confl', 'promo', 'impl', 'regis', 'entregas', 'uso', 'organiza']],
+  ['Operaciones', [
+    ['Hoy', Sun, ['hoy', 'entreno', 'panel', 'semana', 'desde', 'voz', 'posib']],
+    ['Calendario', CalendarDays, ['cal', 'calgen', 'importar']],
+  ]],
+  ['Equipo', [
+    ['Plantilla', Users, ['jug', 'base', 'altas', 'puestos']],
+    ['Seguimiento', UserSearch, ['agenda', 'red', 'ciegas', 'dash', 'decisiones']],
+    ['Convocatorias', ClipboardCheck, ['conv', 'conc']],
+    ['Carga y salud', HeartPulse, ['micro', 'salud']],
+  ]],
+  ['Competición', [
+    ['Campeonatos', Trophy, ['camp', 'torneo']],
+    ['Partidos', BarChart3, ['part', 'quint', 'traslado', 'tomaimp', 'toma']],
+    ['Rivales', ShieldHalf, ['riv', 'plan']],
+    ['Vídeo', Video, ['clips', 'video']],
+    ['Informes', FileBarChart, ['inf']],
+  ]],
+  ['Metodología', [
+    ['Sesiones', NotebookPen, ['ses', 'creador', 'bib', 'recom']],
+    ['Pizarras', Presentation, ['pizarras', 'abp']],
+    ['Modelo', Compass, ['meto', 'mdj', 'ventanas', 'expet']],
+  ]],
+  ['Gestión', [
+    ['Cuerpo técnico', Flag, ['equipo', 'acuerdos', 'forma', 'traspaso']],
+    ['Documentos', FolderOpen, ['docs', 'fuentes']],
+    ['Coordinación', Network, ['resumen', 'cumpl', 'confl', 'promo', 'impl', 'regis', 'entregas', 'uso', 'organiza']],
+  ]],
 ]

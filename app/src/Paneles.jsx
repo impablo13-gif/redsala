@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import MesCalendario from './MesCalendario.jsx'
+import { tareaDeTexto } from './apuntes.js'
+import { lineasHoy, pendientes, agruparPendientes } from './hoy.js'
 import { Bloque, Barras } from './Graficos.jsx'
 import { PanelPersonal } from './Posibilidades.jsx'
 import { listarModelos, detalleModelo } from './db.js'
-import { SELECCIONES, ESTADOS, TIPOS_EVENTO, resumenNacional, panelHoy, calendarioGeneral, permisosUsuario } from './db.js'
+import { SELECCIONES, ESTADOS, TIPOS_EVENTO, resumenNacional, panelHoy, calendarioGeneral, permisosUsuario, resumenSemana, estadoAcuerdo, crearAcuerdo } from './db.js'
 
 const SEL = Object.fromEntries(SELECCIONES), ETIQ = Object.fromEntries(ESTADOS), TEV = Object.fromEntries(TIPOS_EVENTO)
 const COLOR = { u15: '#8b5cf6', u17: '#0ea5a4', u18: '#f2542d', u19: '#d99a00', u21: '#2f6fde', u23: '#5b2a86' }
@@ -51,23 +54,62 @@ export function Resumen({ uid, sel, setSel, ir }) {
 // ------------------------------------------------------------ Hoy (selección activa)
 export function Hoy({ uid, sel, ir }) {
   const [d, setD] = useState(null)
-  useEffect(() => { panelHoy(uid, sel).then(setD).catch(() => setD({ proximos: [], estados: [], jugadores: 0, convocatorias: [], campeonato: null, concentracion: null, incidencias: [], observaciones: [], revisiones: [], sesiones: 0 })) }, [uid, sel])
+  const [sem, setSem] = useState(null)
+  const [aviso, setAviso] = useState('')
+  const [tarea, setTarea] = useState('')
+  const cargar = useCallback(() => Promise.all([panelHoy(uid, sel), resumenSemana(uid, sel).catch(() => null)]).then(([p, s]) => { setD(p); setSem(s) })
+    .catch(() => { setD({ proximos: [], estados: [], jugadores: 0, convocatorias: [], campeonato: null, concentracion: null, incidencias: [], observaciones: [], revisiones: [], sesiones: 0 }); setSem(null) }), [uid, sel])
+  useEffect(() => { cargar() }, [cargar])
+  const hecho = async (id) => { setAviso(''); try { await estadoAcuerdo(uid, id, 'hecho'); await cargar() } catch (e) { setAviso('No se pudo marcar el acuerdo como hecho: tu rol no puede cambiarlo.'); await cargar() } }
+  const anadir = async (ev) => {
+    ev.preventDefault()
+    const t = tareaDeTexto(tarea)
+    if (!t) return
+    setAviso('')
+    try { await crearAcuerdo(uid, { seleccion: sel, titulo: t.titulo, responsable_id: uid, vence: t.vence, origen: 'Apunte rápido' }); setTarea(''); await cargar() }
+    catch (e) { setAviso(/row-level security|permission denied/.test(String(e?.message || e)) ? 'Tu rol no puede crear tareas en esta selección.' : String(e?.message || e)) }
+  }
   if (!d) return <p className="muted">Cargando…</p>
   const n = SEL[sel]
+  const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  const lineas = lineasHoy(d, sem, hoy)
+  const grupos = agruparPendientes(pendientes(d, sem), hoy)
+  const cifra = (valor, texto, ruta) => <button className="cifra" onClick={() => ir(ruta)}><b>{valor}</b><span>{texto}</span></button>
   return (
     <>
       <h1>Hoy · {n}</h1>
-      <p className="sub">Lo que importa ahora en la selección activa: próximos eventos, convocatorias, seguimiento y tareas pendientes.</p>
-      <div className="herr" role="group" aria-label="El día de hoy"><button className="p" onClick={() => ir('entreno')}>Entrenamiento de hoy</button><button onClick={() => ir('ses')}>Sesiones</button><button onClick={() => ir('micro')}>Carga y RPE</button><button onClick={() => ir('conv')}>Convocatorias</button></div>
+      <p className="sub">Lo que hay que hacer hoy en la selección activa y, debajo, el detalle.</p>
+      {aviso && <div className="aviso" role="alert">{aviso}</div>}
+      <section className="tarjeta" aria-label="¿Qué hago hoy?" style={{ marginBottom: 12 }}>
+        <h2 style={{ marginTop: 0 }}>¿Qué hago hoy?</h2>
+        {lineas.length ? <ul className="lineas-hoy">{lineas.map((l) => <li key={l.clave}><button onClick={() => ir(l.ruta)}>{l.texto}<span aria-hidden="true">→</span></button></li>)}</ul> : <p className="muted" style={{ margin: 0 }}>Nada urgente hoy.</p>}
+      </section>
+      <form className="barra-tarea" onSubmit={anadir} aria-label="Apuntar una tarea">
+        <input value={tarea} maxLength={120} onChange={(e) => setTarea(e.target.value)} placeholder="Apunta una tarea… (p. ej. «revisar vídeo del rival el viernes»)" aria-label="Apunta una tarea" />
+        <button className="p" type="submit" disabled={!tarea.trim()}>Añadir</button>
+      </form>
+      <section className="tarjeta" aria-label="Pendientes" style={{ marginBottom: 12 }}>
+        <h2 style={{ marginTop: 0 }}>Pendientes</h2>
+        {grupos.length ? grupos.map(([k, etiqueta, xs]) => (
+          <div key={k} className={'pend-grupo ' + k}><h3>{etiqueta} · {xs.length}</h3>
+            <ul className="pend">{xs.map((x) => (
+              <li key={x.clave}>
+                {x.acuerdoId ? <input type="checkbox" aria-label={'Marcar como hecho: ' + x.titulo} onChange={() => hecho(x.acuerdoId)} /> : <span className="pend-punto" aria-hidden="true" />}
+                <button className="enlace" onClick={() => ir(x.ruta)}>{x.titulo}</button> <span className="chip">{x.tipo}</span>
+                <span className="muted">{x.fecha ? fd(x.fecha) : ''}{x.detalle ? (x.fecha ? ' · ' : '') + x.detalle : ''}</span>
+              </li>))}</ul>
+          </div>)) : <p className="muted" style={{ margin: 0 }}>Sin pendientes.</p>}
+      </section>
       <PanelPersonal uid={uid} sel={sel} ir={ir} />
       <AvisoModelo uid={uid} sel={sel} d={d} ir={ir} />
       <div className="tarjeta resumen">
-        <div className="cifra"><b>{d.jugadores}</b><span>jugadores</span></div>
-        <div className="cifra"><b>{d.convocatorias.length}</b><span>convocatorias recientes</span></div>
-        <div className="cifra"><b>{d.incidencias.length}</b><span>incidencias abiertas</span></div>
-        <div className="cifra"><b>{d.revisiones.length}</b><span>revisiones programadas</span></div>
-        <div className="cifra"><b>{d.sesiones}</b><span>sesiones registradas</span></div>
+        {cifra(d.jugadores, 'jugadores', 'jug')}
+        {cifra(d.convocatorias.length, 'convocatorias recientes', 'conv')}
+        {cifra(d.incidencias.length, 'incidencias abiertas', 'conc')}
+        {cifra(d.revisiones.length, 'revisiones programadas', 'agenda')}
+        {cifra(d.sesiones, 'sesiones registradas', 'ses')}
       </div>
+      <h2 style={{ margin: '18px 0 8px' }}>Detalle</h2>
       <div className="rejilla" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(320px,1fr))' }}>
         <div className="tarjeta"><h2>Próximos eventos</h2>{d.proximos.length ? <ul className="lista">{d.proximos.map((e) => <li key={e.id}><b>{e.titulo}</b><div className="muted">{TEV[e.tipo]} · {fh(e.inicio)} · {e.lugar || 'sin lugar'}</div></li>)}</ul> : <p className="muted">Sin eventos próximos.</p>}<button onClick={() => ir('cal')}>Ver calendario</button></div>
         <div className="tarjeta"><h2>Competición en curso</h2>
@@ -94,9 +136,7 @@ export function CalendarioGeneral({ uid, sel, ir }) {
   useEffect(() => { calendarioGeneral(uid).then(setEv).catch(() => setEv([])) }, [uid])
   const lista = useMemo(() => (ev || []).filter((e) => (!f.sel || e.sel === f.sel) && (!f.tipo || e.origen === f.tipo)), [ev, f])
   const ORIG = ['evento', 'concentración', 'campeonato', 'partido']
-  const primero = new Date(m.a, m.m, 1), nDias = new Date(m.a, m.m + 1, 0).getDate(), desfase = (primero.getDay() + 6) % 7
-  const celdas = Array.from({ length: Math.ceil((desfase + nDias) / 7) * 7 }, (_, i) => i - desfase + 1)
-  const delDia = (d) => { const s = `${m.a}-${String(m.m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; return lista.filter((e) => e.dia <= s && (e.fin || e.dia) >= s) }
+  const hoyISO = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`
   return (
     <>
       <h1>Calendario general</h1>
@@ -112,13 +152,7 @@ export function CalendarioGeneral({ uid, sel, ir }) {
           {lista.map((e) => <tr key={e.origen + e.id} style={{ cursor: 'default' }}><td>{fd(e.dia)}{e.fin && e.fin !== e.dia ? ' → ' + fd(e.fin) : ''}</td><td><b>{e.titulo}</b></td><td>{e.sel ? <span className="chip" style={{ background: COLOR[e.sel] + '22' }}>{SEL[e.sel]}</span> : <span className="chip">federativo</span>}</td><td>{e.origen}</td></tr>)}
           {!lista.length && <tr style={{ cursor: 'default' }}><td colSpan="4" className="muted">Sin eventos con esos filtros.</td></tr>}</tbody></table></div>
       ) : (
-        <div className="mes">
-          {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => <div key={x} className="mes-cab">{x}</div>)}
-          {celdas.map((d, i) => (
-            <div key={i} className={'mes-dia' + (d < 1 || d > nDias ? ' fuera-mes' : '') + (d === hoy.getDate() && m.m === hoy.getMonth() && m.a === hoy.getFullYear() ? ' hoy' : '')}>
-              {d >= 1 && d <= nDias && <><span className="n">{d}</span>{delDia(d).slice(0, 3).map((e) => <span key={e.origen + e.id} className="ev" title={`${e.titulo} · ${e.origen}`} style={{ background: (e.sel ? COLOR[e.sel] : '#64748b') }}>{e.titulo}</span>)}{delDia(d).length > 3 && <span className="muted" style={{ fontSize: 11 }}>+{delDia(d).length - 3}</span>}</>}
-            </div>))}
-        </div>)}
+        <MesCalendario anio={m.a} mes={m.m} elementos={lista} colorDe={(e) => (e.sel ? COLOR[e.sel] : '#64748b')} hoy={hoyISO} />)}
       <p className="muted" style={{ marginTop: 10 }}>Para crear eventos de una selección usa su calendario (menú «Mi selección → Calendario»).</p>
     </>)
 }
