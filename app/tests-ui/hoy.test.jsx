@@ -24,6 +24,14 @@ describe('Hoy', () => {
     expect((await db.listarAcuerdos(sel.id, 'u18')).find((a) => a.titulo === 'Acuerdo de prueba vencido').estado).toBe('hecho')
   })
 
+  it('posponer un acuerdo vencido lo pasa a mañana y lo saca de «Vencidas»', async () => {
+    await db.crearAcuerdo(sel.id, { seleccion: 'u18', titulo: 'Acuerdo a posponer', responsable_id: sel.id, vence: ayer })
+    render(<Hoy uid={sel.id} usuario={sel} sel="u18" ir={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Posponer un día: Acuerdo a posponer' }))
+    const manana = new Date(Date.now() + 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+    await waitFor(async () => expect((await db.listarAcuerdos(sel.id, 'u18')).find((a) => a.titulo === 'Acuerdo a posponer').vence.slice(0, 10)).toBe(manana))
+  })
+
   it('un rol sanitario abre la pantalla sin errores aunque no pueda leer alguna fuente', async () => {
     const { container } = render(<Hoy uid={fisio.id} usuario={fisio} sel="u18" ir={() => {}} />)
     await screen.findByRole('region', { name: '¿Qué hago hoy?' })

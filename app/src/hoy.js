@@ -36,3 +36,6 @@ export function agruparPendientes(items, hoy) {
   const clave = (x) => { if (!x.fecha) return 'sinFecha'; const d = diasHasta(x.fecha, hoy); return d < 0 ? 'vencidas' : d === 0 ? 'hoy' : d <= 7 ? 'semana' : 'despues' }
   return GRUPOS.map(([k, etiqueta]) => [k, etiqueta, items.filter((x) => clave(x) === k).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))]).filter(([, , xs]) => xs.length)
 }
+
+// Nueva fecha al posponer un acuerdo: el día siguiente a la mayor entre su fecha y hoy (lo vencido pasa a mañana).
+export const posponer = (fecha, hoy) => new Date(Date.parse(([String(fecha || '').slice(0, 10), hoy].sort().at(-1))) + DIA).toISOString().slice(0, 10)

@@ -55,3 +55,9 @@ test('ics: punto y coma, coma y barra se escapan en el título y el lugar', () =
   assert.match(ics, /SUMMARY:Rueda\\; prensa\\, sala/)
   assert.match(ics, /LOCATION:A\\\\B/)
 })
+
+test('acuerdos con fecha pasan al calendario como días completos y los sin fecha se omiten', async () => {
+  const { acuerdosComoElementos } = await import('../src/calendario.js')
+  assert.deepEqual(acuerdosComoElementos([{ id: 7, titulo: 'Pedir balones', vence: '2026-12-18' }, { id: 8, titulo: 'Sin fecha', vence: null }]),
+    [{ origen: 'acuerdo', id: 7, titulo: 'Tarea: Pedir balones', dia: '2026-12-18', fin: null }])
+})

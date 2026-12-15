@@ -51,3 +51,12 @@ test('pendientes reúne acuerdos, agenda y revisiones con su ruta y sin errores 
   assert.equal(r[0].acuerdoId, 7)
   assert.deepEqual(pendientes(vacioP, null), [])
 })
+
+test('posponer: lo vencido o de hoy pasa a mañana; lo futuro se retrasa un día', async () => {
+  const { posponer } = await import('../src/hoy.js')
+  assert.equal(posponer('2026-12-10', '2026-12-15'), '2026-12-16')
+  assert.equal(posponer('2026-12-15', '2026-12-15'), '2026-12-16')
+  assert.equal(posponer('2026-12-20', '2026-12-15'), '2026-12-21')
+  assert.equal(posponer(null, '2026-12-15'), '2026-12-16')
+  assert.equal(posponer('2026-12-31', '2026-12-15'), '2027-01-01')
+})

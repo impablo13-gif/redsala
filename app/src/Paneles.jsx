@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import MesCalendario from './MesCalendario.jsx'
 import { tareaDeTexto } from './apuntes.js'
-import { lineasHoy, pendientes, agruparPendientes } from './hoy.js'
+import { lineasHoy, pendientes, agruparPendientes, posponer } from './hoy.js'
 import { Bloque, Barras } from './Graficos.jsx'
 import { PanelPersonal } from './Posibilidades.jsx'
 import { listarModelos, detalleModelo } from './db.js'
-import { SELECCIONES, ESTADOS, TIPOS_EVENTO, resumenNacional, panelHoy, calendarioGeneral, permisosUsuario, resumenSemana, estadoAcuerdo, crearAcuerdo } from './db.js'
+import { SELECCIONES, ESTADOS, TIPOS_EVENTO, resumenNacional, panelHoy, calendarioGeneral, permisosUsuario, resumenSemana, estadoAcuerdo, crearAcuerdo, posponerAcuerdo } from './db.js'
 
 const SEL = Object.fromEntries(SELECCIONES), ETIQ = Object.fromEntries(ESTADOS), TEV = Object.fromEntries(TIPOS_EVENTO)
 const COLOR = { u15: '#8b5cf6', u17: '#0ea5a4', u18: '#f2542d', u19: '#d99a00', u21: '#2f6fde', u23: '#5b2a86' }
@@ -61,6 +61,7 @@ export function Hoy({ uid, sel, ir }) {
     .catch(() => { setD({ proximos: [], estados: [], jugadores: 0, convocatorias: [], campeonato: null, concentracion: null, incidencias: [], observaciones: [], revisiones: [], sesiones: 0 }); setSem(null) }), [uid, sel])
   useEffect(() => { cargar() }, [cargar])
   const hecho = async (id) => { setAviso(''); try { await estadoAcuerdo(uid, id, 'hecho'); await cargar() } catch (e) { setAviso('No se pudo marcar el acuerdo como hecho: tu rol no puede cambiarlo.'); await cargar() } }
+  const pospone = async (x, hoy) => { setAviso(''); try { await posponerAcuerdo(uid, x.acuerdoId, posponer(x.fecha, hoy)); await cargar() } catch (e) { setAviso('No se pudo posponer el acuerdo: tu rol no puede cambiarlo.'); await cargar() } }
   const anadir = async (ev) => {
     ev.preventDefault()
     const t = tareaDeTexto(tarea)
@@ -97,6 +98,7 @@ export function Hoy({ uid, sel, ir }) {
                 {x.acuerdoId ? <input type="checkbox" aria-label={'Marcar como hecho: ' + x.titulo} onChange={() => hecho(x.acuerdoId)} /> : <span className="pend-punto" aria-hidden="true" />}
                 <button className="enlace" onClick={() => ir(x.ruta)}>{x.titulo}</button> <span className="chip">{x.tipo}</span>
                 <span className="muted">{x.fecha ? fd(x.fecha) : ''}{x.detalle ? (x.fecha ? ' · ' : '') + x.detalle : ''}</span>
+                {x.acuerdoId && <button type="button" className="enlace" aria-label={'Posponer un día: ' + x.titulo} onClick={() => pospone(x, hoy)}>Posponer</button>}
               </li>))}</ul>
           </div>)) : <p className="muted" style={{ margin: 0 }}>Sin pendientes.</p>}
       </section>

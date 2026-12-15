@@ -1,7 +1,7 @@
 // Calendario de la selección: mes operable (pulsar un día para ver, crear, editar o quitar) y la tabla de siempre como vista Lista.
 import { useEffect, useMemo, useState } from 'react'
-import { TIPOS_EVENTO, calendarioGeneral, crearEvento, actualizarEvento, eliminarEvento } from './db.js'
-import { elementosDelDia, diasConSolape, generarIcs } from './calendario.js'
+import { TIPOS_EVENTO, calendarioGeneral, crearEvento, actualizarEvento, eliminarEvento, resumenSemana } from './db.js'
+import { elementosDelDia, diasConSolape, generarIcs, acuerdosComoElementos } from './calendario.js'
 import { descargar } from './util.js'
 import MesCalendario from './MesCalendario.jsx'
 
@@ -30,9 +30,10 @@ export default function CalendarioSeleccion({ uid, sel, d, ejecuta, ir }) {
   const del = elementosDelDia(els, dia)
   const elige = (iso) => { setDia(iso); setEdita(null); setNuevo((n) => ({ ...n, inicio: iso + 'T' + (n.inicio.slice(11) || '18:00') })) }
   const mueve = (n) => setM(({ a, m: mm }) => { const t = mm + n; return { a: a + Math.floor(t / 12), m: ((t % 12) + 12) % 12 } })
-  const exporta = () => {
+  const exporta = async () => {
     const ini = `${m.a}-${String(m.m + 1).padStart(2, '0')}-01`, fin = new Date(Date.UTC(m.a, m.m + 1, 0)).toISOString().slice(0, 10)
-    descargar(generarIcs(els.filter((e) => e.dia <= fin && (e.fin || e.dia) >= ini), sel.toUpperCase()), `calendario-${sel}-${ini.slice(0, 7)}.ics`, 'text/calendar;charset=utf-8')
+    const tareas = acuerdosComoElementos((await resumenSemana(uid, sel).catch(() => null))?.acuerdos || [])   // sin permiso o sin datos: se exporta solo el calendario
+    descargar(generarIcs([...els, ...tareas].filter((e) => e.dia <= fin && (e.fin || e.dia) >= ini), sel.toUpperCase()), `calendario-${sel}-${ini.slice(0, 7)}.ics`, 'text/calendar;charset=utf-8')
   }
   const crear = (ev) => { ev.preventDefault(); ejecuta(async () => { await crearEvento(uid, { ...nuevo, seleccion: sel }); setNuevo({ ...nuevo, titulo: '', lugar: '' }) }) }
   const guarda = (ev) => { ev.preventDefault(); ejecuta(async () => { await actualizarEvento(uid, edita.id, edita); setEdita(null) }) }

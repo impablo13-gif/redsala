@@ -63,3 +63,6 @@ export function generarIcs(els, nombre, ahora = new Date()) {
   l.push('END:VCALENDAR')
   return l.flatMap(plegar).join('\r\n') + '\r\n'
 }
+
+// Acuerdos con fecha de vencimiento como elementos de día completo, para exportarlos junto al calendario.
+export const acuerdosComoElementos = (acuerdos) => acuerdos.filter((a) => a.vence).map((a) => ({ origen: 'acuerdo', id: a.id, titulo: 'Tarea: ' + a.titulo, dia: String(a.vence).slice(0, 10), fin: null }))

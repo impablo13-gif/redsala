@@ -946,6 +946,7 @@ export const listarAcuerdos = (uid, sel) => como(uid, async (tx) => (await tx.qu
    from acuerdo_staff a where a.seleccion_id = $1 order by (a.estado in ('pendiente','en_curso')) desc, a.vence nulls last, a.creado_en desc`, [sel])).rows)
 export const crearAcuerdo = (uid, a) => como(uid, (tx) => tx.query('insert into acuerdo_staff (seleccion_id, titulo, detalle, responsable_id, vence, origen) values ($1,$2,$3,$4,$5,$6)',
   [a.seleccion, a.titulo, a.detalle || null, a.responsable_id, a.vence || null, a.origen || null]))
+export const posponerAcuerdo = (uid, id, vence) => como(uid, async (tx) => { const r = await tx.query('update acuerdo_staff set vence = $2 where id = $1', [id, vence]); if (!r.affectedRows) throw new Error('permission denied: row-level security') })
 export const estadoAcuerdo = (uid, id, estado) => como(uid, async (tx) => { const r = await tx.query('update acuerdo_staff set estado = $2 where id = $1', [id, estado]); if (!r.affectedRows) throw new Error('permission denied: row-level security') })
 
 export const resumenSemana = (uid, sel) => como(uid, async (tx) => {
