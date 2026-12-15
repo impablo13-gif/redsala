@@ -30,7 +30,7 @@ export function diasConSolape(els) {
   return m
 }
 
-const esc = (t) => String(t ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+const esc = (t) => String(t ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 // Pliega a 75 octetos contando UTF-8, sin partir un carácter; las continuaciones llevan un espacio delante.
 function plegar(linea) {
   const trozos = []

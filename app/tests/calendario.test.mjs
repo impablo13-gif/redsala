@@ -46,6 +46,12 @@ test('ics: cabecera, un evento con hora y otro de día completo, escapes y líne
   assert.ok(ics.includes('LOCATION:Pabellón\\ndemo'))
   assert.ok(ics.includes('Sesión\\, táctica\; ¡larga!'.slice(0, 12)))
   for (const l of lineas) assert.ok(Buffer.byteLength(l, 'utf8') <= 75, l)
-  assert.equal(ics.replace(/\r\n /g, '').includes('Sesión\\, táctica\; ¡larga!'), true)
+  assert.equal(ics.replace(/\r\n /g, '').includes('Sesión\\, táctica\\; ¡larga!'), true)
   assert.equal(generarIcs([], 'U-18', ahora).includes('BEGIN:VEVENT'), false)
+})
+
+test('ics: punto y coma, coma y barra se escapan en el título y el lugar', () => {
+  const ics = generarIcs([{ origen: 'evento', id: 1, dia: '2026-12-20', inicio: '2026-12-20 10:00', titulo: 'Rueda; prensa, sala', lugar: 'A\\B' }], 'Sel', new Date(Date.UTC(2026, 11, 15)))
+  assert.match(ics, /SUMMARY:Rueda\\; prensa\\, sala/)
+  assert.match(ics, /LOCATION:A\\\\B/)
 })

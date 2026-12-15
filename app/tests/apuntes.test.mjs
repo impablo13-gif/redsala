@@ -21,3 +21,15 @@ test('un texto largo se recorta a 120 caracteres y con dos fechas manda la prime
   const t = tareaDeTexto('Hablar mañana o el viernes', HOY)
   assert.ok(['2026-12-16', '2026-12-18'].includes(t.vence))
 })
+
+test('fechas relativas: en N días, dentro de N semanas, semana que viene, con cifra o en letra', () => {
+  assert.equal(tareaDeTexto('Enviar la lista en 3 días', HOY).vence, '2026-12-18')
+  assert.equal(tareaDeTexto('Enviar la lista en tres dias', HOY).vence, '2026-12-18')
+  assert.equal(tareaDeTexto('Cerrar el viaje dentro de 2 semanas', HOY).vence, '2026-12-29')
+  assert.equal(tareaDeTexto('Revisar el plan la semana que viene', HOY).vence, '2026-12-22')
+  assert.equal(tareaDeTexto('Revisar el plan la próxima semana', HOY).vence, '2026-12-22')
+})
+
+test('el título empieza en mayúscula', () => {
+  assert.equal(tareaDeTexto('llamar al médico', HOY).titulo, 'Llamar al médico')
+})

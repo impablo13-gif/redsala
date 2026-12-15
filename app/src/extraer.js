@@ -29,6 +29,8 @@ export function cuando(frase, hoy = new Date()) {
   else if (/(?<!por la |de la )\bmanana\b|\bmana\b/.test(t)) fecha = mover(1)
   else if (/\bayer\b|\bonte\b/.test(t)) fecha = mover(-1)
   else if (/\bhoy\b|\bhoxe\b/.test(t)) fecha = d
+  else if ((m = t.match(new RegExp(`\\b(?:en|dentro de) (\\d{1,2}|${NUMEROS.join('|')}) (dias?|semanas?)\\b`)))) fecha = mover((NUMEROS.includes(m[1]) ? NUMEROS.indexOf(m[1]) : Number(m[1])) * (m[2][0] === 's' ? 7 : 1))
+  else if (/\bsemana (?:que viene|proxima)\b|\bproxima semana\b/.test(t)) fecha = mover(7)
   else if ((m = t.match(new RegExp(`\\b(\\d{1,2}) de (${MESES.join('|')})`))) || (m = t.match(/\b(\d{1,2})\/(\d{1,2})\b/))) {
     fecha = new Date(d.getFullYear(), MESES.includes(m[2]) ? MESES.indexOf(m[2]) : Number(m[2]) - 1, Number(m[1]))
     if (fecha < mover(-31)) fecha.setFullYear(fecha.getFullYear() + 1)

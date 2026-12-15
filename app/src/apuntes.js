@@ -2,6 +2,7 @@
 import { cuando } from './extraer.js'
 
 export function tareaDeTexto(texto, hoy = new Date()) {
-  const titulo = String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
+  const limpio = String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
+  const titulo = limpio.charAt(0).toUpperCase() + limpio.slice(1)
   return titulo ? { titulo, vence: cuando(titulo, hoy).fecha } : null
 }
